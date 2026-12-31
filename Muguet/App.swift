@@ -85,43 +85,43 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
         let bridgeJS = """
         (function(){
           function postHaptic(style){
-            try { window.webkit.messageHandlers.muguetHaptic.postMessage(style || light); } catch(_) {}
+            try { window.webkit.messageHandlers.muguetHaptic.postMessage(style || "light"); } catch(_) {}
           }
           window.MuguetNative = {
             isNativeApp: true,
             haptic: postHaptic,
             resetServerURL: function(){
-              try { window.webkit.messageHandlers.muguetConfig.postMessage(reset); } catch(_) {}
+              try { window.webkit.messageHandlers.muguetConfig.postMessage("reset"); } catch(_) {}
             }
           };
           navigator.vibrate = function(ms){
             var d = Array.isArray(ms) ? (ms[0] || 15) : (ms || 15);
-            postHaptic(d > 28 ? medium : light);
+            postHaptic(d > 28 ? "medium" : "light");
             return true;
           };
           var lastTap = 0;
-          document.addEventListener(pointerdown, function(e){
-            var t = e.target && e.target.closest ? e.target.closest(button,[role=button],.msg-action,.mg-model-entry,.mg-ring-host,summary,.switch,label.toggle) : null;
+          document.addEventListener("pointerdown", function(e){
+            var t = e.target && e.target.closest ? e.target.closest("button,[role=button],.msg-action,.mg-model-entry,.mg-ring-host,summary,.switch,label.toggle") : null;
             if (t) {
               var now = Date.now();
-              if (now - lastTap > 45) { lastTap = now; postHaptic(light); }
+              if (now - lastTap > 45) { lastTap = now; postHaptic("light"); }
             }
           }, true);
-          document.addEventListener(contextmenu, function(e){
-            if (e.target && e.target.closest && e.target.closest(.msg,.chat-bubble,img)) postHaptic(medium);
+          document.addEventListener("contextmenu", function(e){
+            if (e.target && e.target.closest && e.target.closest(".msg,.chat-bubble,img")) postHaptic("medium");
           }, true);
-          document.addEventListener(click, function(e){
-            var a = e.target && e.target.closest ? e.target.closest(a[download]) : null;
+          document.addEventListener("click", function(e){
+            var a = e.target && e.target.closest ? e.target.closest("a[download]") : null;
             if (!a) return;
-            var href = a.getAttribute(href) || ;
-            var name = a.getAttribute(download) || (muguet-backup- + Date.now() + .json);
-            if (href.indexOf(blob:) === 0 || href.indexOf(data:) === 0) {
+            var href = a.getAttribute("href") || "";
+            var name = a.getAttribute("download") || ("muguet-backup-" + Date.now() + ".json");
+            if (href.indexOf("blob:") === 0 || href.indexOf("data:") === 0) {
               e.preventDefault();
               fetch(href).then(function(r){ return r.blob(); }).then(function(b){
                 var fr = new FileReader();
                 fr.onload = function(){
-                  var s = String(fr.result || );
-                  var idx = s.indexOf(,);
+                  var s = String(fr.result || "");
+                  var idx = s.indexOf(",");
                   var b64 = idx >= 0 ? s.slice(idx + 1) : s;
                   window.webkit.messageHandlers.muguetExport.postMessage({ name: name, b64: b64 });
                 };
@@ -225,6 +225,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
         sub.text = "首次启动请填入你的书房地址（仅保存在本机）"
         sub.font = .systemFont(ofSize: 13, weight: .regular)
         sub.textColor = UIColor(red: 0.45, green: 0.40, blue: 0.45, alpha: 1.0)
+        title.numberOfLines = 1
         sub.textAlignment = .center
         sub.numberOfLines = 0
 
