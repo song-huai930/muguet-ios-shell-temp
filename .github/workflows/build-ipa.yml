@@ -1,0 +1,59 @@
+name: Build Muguet IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Generate 1024x1024 Opaque AppIcon
+        run: swift scripts/make_icon.swift
+
+      - name: Generate Xcode Project
+        run: |
+          curl -fsSL https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o /tmp/xg.zip && unzip -q /tmp/xg.zip -d /tmp/xg || true
+          XGBIN=$(find /tmp/xg -name xcodegen -type f -perm +111 2>/dev/null | head -n 1 || true)
+          if [ -n "$XGBIN" ]; then "$XGBIN" generate; else brew install xcodegen && xcodegen generate; fi
+
+      - name: Compile Unsigned iOS App
+        run: |
+          xcodebuild -project Muguet.xcodeproj \
+            -scheme Muguet \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            ARCHS=arm64 \
+            ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            AD_HOC_CODE_SIGNING_ALLOWED=YES \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Muguet.app Payload/
+          codesign --force --deep --sign - Payload/Muguet.app || true
+          zip -qry Muguet.ipa Payload
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Muguet-IPA
+          path: Muguet.ipa
+
+      - name: Publish Release Asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v1.0.0 Muguet.ipa --title "Muguet iOS v1.0.0" --notes "Unsigned IPA for SideStore / AltStore" || gh release upload v1.0.0 Muguet.ipa --clobber
