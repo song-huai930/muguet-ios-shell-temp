@@ -1,0 +1,26 @@
+name: Muguet
+options:
+  bundleIdPrefix: icu.muguet
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  Muguet:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: Muguet
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: icu.muguet.app
+        PRODUCT_NAME: Muguet
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Muguet/Info.plist
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_IDENTITY: ""
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGNING_ALLOWED: NO
