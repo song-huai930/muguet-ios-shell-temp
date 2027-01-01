@@ -1,6 +1,30 @@
 import UIKit
 import WebKit
 
+/// 去掉键盘上那条 ^ ∨ 完成 的输入辅助栏
+enum NoAccessoryBar {
+    static func apply(to webView: WKWebView) {
+        guard let content = webView.scrollView.subviews.first(where: {
+            String(describing: type(of: $0)).hasPrefix("WKContent")
+        }), let base = object_getClass(content) else { return }
+        let name = String(cString: class_getName(base))
+        if name.hasSuffix("_NoBar") { return }
+        let subName = name + "_NoBar"
+        var sub: AnyClass? = NSClassFromString(subName)
+        if sub == nil {
+            sub = objc_allocateClassPair(base, subName, 0)
+            guard let sub,
+                  let method = class_getInstanceMethod(UIResponder.self, #selector(getter: UIResponder.inputAccessoryView))
+            else { return }
+            let block: @convention(block) (AnyObject) -> UIView? = { _ in nil }
+            class_addMethod(sub, #selector(getter: UIResponder.inputAccessoryView),
+                            imp_implementationWithBlock(block), method_getTypeEncoding(method))
+            objc_registerClassPair(sub)
+        }
+        if let sub { object_setClass(content, sub) }
+    }
+}
+
 @main
 final class AppDelegate: UIResponder, UIApplicationDelegate {
     var window: UIWindow?
@@ -56,6 +80,7 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
         lightImpact.prepare()
         mediumImpact.prepare()
         setupWebView()
+        NoAccessoryBar.apply(to: webView)
         if let saved = savedHomeURL() {
             loadHome(saved)
         } else {
@@ -379,6 +404,10 @@ final class ShellViewController: UIViewController, WKNavigationDelegate, WKUIDel
             }
             present(av, animated: true)
         }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        NoAccessoryBar.apply(to: webView)
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
